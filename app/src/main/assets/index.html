@@ -1,0 +1,50 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;gap:10px;padding:14px 28px;color:#e8f0f8;font:15px sans-serif;background:radial-gradient(circle at 60% 50%,#1d3a5c,#0a111b 55%,#05080d)}
+button{font:inherit;color:inherit;border:1px solid #3d6287;border-radius:24px;padding:10px 18px;background:linear-gradient(160deg,#24415f,#101d2c)}
+header,footer{display:flex;gap:10px;align-items:center}
+h1{font-size:17px;letter-spacing:4px;margin:0;flex:1}
+main{flex:1;display:flex;gap:18px;align-items:center;overflow-x:auto}
+.card{flex:0 0 min(320px,70vw);height:165px;display:flex;gap:14px;align-items:center;text-align:left;border-radius:22px;opacity:.55}
+.card.on{opacity:1;border-color:#8fc4f5}
+img{width:68px;height:68px;border-radius:14px}
+#play{margin-left:auto;padding:12px 40px;color:#06111e;font-weight:bold;background:linear-gradient(160deg,#e3f2ff,#7fb2e0)}
+#pick{position:fixed;inset:10px 10px 10px 45%;overflow:auto;background:#0d1826;border:1px solid #3d6287;border-radius:20px;padding:12px}
+#pick button{display:block;width:100%;margin-bottom:6px;text-align:left}
+</style>
+<header><button id="exit">‹ Keluar</button><h1>V SPACE</h1><button id="add" aria-label="Tambah game">+</button></header>
+<main id="games"></main>
+<footer><button id="on">Panel</button><button id="off">Matikan panel</button><button id="del">Hapus</button><button id="play">▶ MAIN</button></footer>
+<div id="pick" hidden></div>
+<script>
+const A = window.Android, $ = id => document.getElementById(id);
+const apps = A ? JSON.parse(A.apps()).sort((a, b) => a.name.localeCompare(b.name)) : [];
+let mine = [], sel = null;
+try { mine = JSON.parse(localStorage.getItem('games')) || []; } catch (e) {}
+function save() { localStorage.setItem('games', JSON.stringify(mine)); draw(); }
+function draw() {
+  const list = apps.filter(a => mine.includes(a.pkg));
+  if (!list.some(a => a.pkg === sel)) sel = list.length ? list[0].pkg : null;
+  $('games').textContent = list.length ? '' : 'Pencet + buat nambah game.';
+  list.forEach(a => {
+    const card = document.createElement('button'); card.className = 'card' + (a.pkg === sel ? ' on' : '');
+    const img = document.createElement('img'); img.src = A.icon(a.pkg); img.alt = '';
+    const name = document.createElement('b'); name.textContent = a.name;
+    card.append(img, name); card.onclick = () => { sel = a.pkg; draw(); };
+    $('games').append(card);
+  });
+}
+$('add').onclick = () => {
+  const box = $('pick'); box.textContent = ''; box.hidden = false;
+  const item = (text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.append(b); };
+  item('✕ Tutup', () => box.hidden = true);
+  apps.filter(a => !mine.includes(a.pkg)).forEach(a => item(a.name, () => { mine.push(a.pkg); sel = a.pkg; box.hidden = true; save(); }));
+};
+$('del').onclick = () => { mine = mine.filter(p => p !== sel); save(); };
+$('play').onclick = () => { if (sel) A.launch(sel); };
+$('on').onclick = () => A.floating(true);
+$('off').onclick = () => A.floating(false);
+$('exit').onclick = () => A.exit();
+draw();
+</script></html>
